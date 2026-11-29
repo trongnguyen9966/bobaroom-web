@@ -105,8 +105,12 @@ function tokenize(address: string): string[] {
 function matchProvince(tokens: string[]): { province: Province; tokenIndex: number } | null {
   const pMap = getProvinceMap();
 
+  // Skip tokens that start with a house number (e.g. "192 hà giang" is a street, not a province)
+  const startsWithNumber = (s: string) => /^\d+/.test(s.trim());
+
   for (let i = tokens.length - 1; i >= 0; i--) {
     const token = tokens[i].trim();
+    if (startsWithNumber(token)) continue;
     const norm = normalize(token);
 
     if (pMap.has(norm)) return { province: pMap.get(norm)!, tokenIndex: i };
@@ -122,6 +126,7 @@ function matchProvince(tokens: string[]): { province: Province; tokenIndex: numb
   }
 
   for (let i = tokens.length - 1; i >= 0; i--) {
+    if (startsWithNumber(tokens[i])) continue;
     const norm = normalize(tokens[i]);
     for (const p of provinces) {
       const pNorm = normalize(p.n);
@@ -373,7 +378,16 @@ export function lookupAddress(address: string): AddressLookupResult {
     result.province = formatProvinceName(pMatch.province);
     const usedIndices = new Set([pMatch.tokenIndex]);
     const ward = matchWard(tokens, pMatch.province.w, usedIndices);
-    if (ward) result.ward = ward;
+    if (ward) {
+      result.ward = ward;
+    } else {
+      // Province matched but no ward found — fallback to ward-based province detection
+      const globalMatch = matchWardGlobal(tokens);
+      if (globalMatch) {
+        result.province = formatProvinceName(globalMatch.province);
+        result.ward = globalMatch.ward;
+      }
+    }
   } else {
     const globalMatch = matchWardGlobal(tokens);
     if (!globalMatch) return empty;
