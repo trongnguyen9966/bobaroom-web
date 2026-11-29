@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import { OrderWithItems } from '@/types';
 import { orderService } from './orderService';
-import { getFullProvinceName, parseVietnameseAddress } from './addressLookupService';
+import { getFullProvinceName, lookupAddress } from './addressLookupService';
 
 const SPX_HEADERS = [
   '*Mã đơn hàng', '*Tên người nhận', '*Số điện thoại',
@@ -32,7 +32,7 @@ function buildRow(order: OrderWithItems, idx: number): unknown[] {
   const isCod = order.paymentMethod === 'cod';
   const total = order.lockedTotal ?? order.total;
   const codAmount = Math.max(0, total - (order.deposit ?? 0));
-  const parsed = parseVietnameseAddress(order.customerAddress);
+  const parsed = lookupAddress(order.customerAddress);
   const province = getFullProvinceName(order.customerProvince || parsed.province);
   const ward = order.customerWard || parsed.ward;
   const district = order.customerDistrict || '';
