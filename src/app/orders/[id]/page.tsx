@@ -926,6 +926,11 @@ export default function OrderDetailPage() {
                 ⚠ Có sản phẩm chưa chọn size
               </div>
             )}
+            {isDraft && !hasMissingSize && order.sizeConfirmed === false && order.hasMissingSize && (
+              <div className="w-full p-3 rounded-xl bg-orange-50 border border-orange-200 text-orange-700 text-xs text-center">
+                ⚠ Đơn hàng chưa xác nhận đúng size
+              </div>
+            )}
             {isDraft && (
               <button
                 onClick={() => {

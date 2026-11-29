@@ -574,7 +574,7 @@ function OrderCard({
             )}
             {order.hasMissingSize && order.status === 'draft' && (
               <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-orange-50 text-orange-600 border border-orange-200 inline-block mt-1 ml-1">
-                Thiếu size
+                {!order.sizeConfirmed ? 'Chưa đúng size' : 'Thiếu size'}
               </span>
             )}
           </div>
