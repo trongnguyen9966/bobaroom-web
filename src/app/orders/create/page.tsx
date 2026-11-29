@@ -187,6 +187,7 @@ function CreateOrderForm() {
       setPlatformFeeType(order.platformFeeType ?? "percent");
       setPlatformFeeValue(order.platformFeeValue > 0 ? String(order.platformFeeValue) : "");
       setDeposit(order.deposit > 0 ? String(order.deposit) : "");
+      setSizeConfirmed(order.sizeConfirmed ?? false);
       // Fetch real product data for sizes/stock
       const uniqueProductIds = [...new Set(order.items.map((i) => i.productId))];
       const productMap = new Map<string, Product>();
@@ -351,32 +352,48 @@ function CreateOrderForm() {
       return;
     }
     const allProducts = await productService.getAll();
-    const skuMap = new Map(allProducts.map((p) => [p.sku.toUpperCase(), p]));
+    const skuMap = new Map<string, Product>();
+    for (const p of allProducts) {
+      if (p.sku) skuMap.set(p.sku.toUpperCase(), p);
+    }
     const matched: DraftItem[] = [];
     const notFound: string[] = [];
+    const outOfStock: string[] = [];
     for (const entry of entries) {
       const product = skuMap.get(entry.sku);
       if (product) {
-        matched.push({ product, quantity: entry.quantity, isGift: false });
+        const qty = Math.min(entry.quantity, product.stock);
+        if (qty > 0) {
+          matched.push({ product, quantity: qty, isGift: false });
+        } else {
+          outOfStock.push(entry.sku);
+        }
       } else {
         notFound.push(entry.sku);
       }
     }
     if (matched.length > 0) {
       setItems((prev) => {
-        const existingIds = new Set(prev.map((i) => i.product.id));
-        const newItems = matched.filter((m) => !existingIds.has(m.product.id));
+        const newItems = matched.filter(
+          (m) => !prev.some((i) => !i.isGift && i.product.id === m.product.id),
+        );
         const updated = prev.map((i) => {
+          if (i.isGift) return i;
           const match = matched.find((m) => m.product.id === i.product.id);
-          return match ? { ...i, quantity: i.quantity + match.quantity } : i;
+          if (match) return { ...i, quantity: Math.min(i.quantity + match.quantity, i.product.stock) };
+          return i;
         });
         return [...updated, ...newItems];
       });
     }
     setCatalogPasteVisible(false);
     setCatalogPasteText("");
-    if (notFound.length > 0) {
-      alert(`Thêm ${matched.length} sản phẩm. Không tìm thấy: ${notFound.join(", ")}`);
+    const msgs: string[] = [];
+    if (matched.length > 0) msgs.push(`Đã thêm ${matched.length} sản phẩm.`);
+    if (notFound.length > 0) msgs.push(`Không tìm thấy: ${notFound.join(", ")}`);
+    if (outOfStock.length > 0) msgs.push(`Hết hàng: ${outOfStock.join(", ")}`);
+    if (notFound.length > 0 || outOfStock.length > 0) {
+      alert(msgs.join("\n"));
     }
   };
 
@@ -478,6 +495,7 @@ function CreateOrderForm() {
         platformFeeValue: platformFeeNum,
         deposit: depositNum,
         hasMissingSize: effectiveMissingSize,
+        sizeConfirmed,
         items: allItems.map((i) => {
           const sizePrice = i.selectedSize
             ? (i.product.sizes?.find((s) => s.name === i.selectedSize)?.price ?? i.product.price)

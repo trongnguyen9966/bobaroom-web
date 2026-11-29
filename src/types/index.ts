@@ -134,6 +134,7 @@ export interface Order {
   deposit: number;
   isWaiting: boolean;
   hasMissingSize: boolean;
+  sizeConfirmed: boolean;
   editingBy: string | null;
 }
 
@@ -191,6 +192,7 @@ export interface CreateOrderDTO {
   exchangeFromOrderId?: string | null;
   exchangeCost?: number;
   hasMissingSize?: boolean;
+  sizeConfirmed?: boolean;
   items: {
     productId: string;
     quantity: number;

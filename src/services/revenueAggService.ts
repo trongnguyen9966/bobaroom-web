@@ -184,6 +184,7 @@ function mapDocToSummary(snap: { id: string; data(): Record<string, any> }, prod
     deposit: Number(d.deposit) || 0,
     isWaiting: d.isWaiting ?? false,
     hasMissingSize: d.hasMissingSize ?? false,
+    sizeConfirmed: d.sizeConfirmed ?? false,
     editingBy: d.editingBy ?? null,
   };
   const storedItems: StoredItem[] = d.items ?? [];

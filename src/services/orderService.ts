@@ -93,6 +93,7 @@ function mapDoc(snap: { id: string; data(): Record<string, any> | undefined }): 
     deposit: Number(d.deposit) || 0,
     isWaiting: d.isWaiting ?? false,
     hasMissingSize: d.hasMissingSize ?? false,
+    sizeConfirmed: d.sizeConfirmed ?? false,
     editingBy: d.editingBy ?? null,
   };
 }
@@ -227,6 +228,7 @@ export const orderService = {
       exchangePriceDiff: 0,
       isWaiting: false,
       hasMissingSize: data.hasMissingSize ?? false,
+      sizeConfirmed: data.sizeConfirmed ?? false,
       editingBy: null,
       items,
     };
@@ -265,6 +267,7 @@ export const orderService = {
       exchangePriceDiff: 0,
       isWaiting: false,
       hasMissingSize: data.hasMissingSize ?? false,
+      sizeConfirmed: data.sizeConfirmed ?? false,
       editingBy: null,
     };
   },
@@ -341,6 +344,7 @@ export const orderService = {
       platformFeeValue: data.platformFeeValue ?? 0,
       deposit: data.deposit ?? 0,
       hasMissingSize: data.hasMissingSize ?? false,
+      sizeConfirmed: data.sizeConfirmed ?? false,
       items,
       updatedAt: now,
     };
