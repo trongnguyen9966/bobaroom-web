@@ -461,6 +461,7 @@ function CreateOrderForm() {
   const hasSizedProducts = allDraftItems.some((i) => (i.product.sizes ?? []).length > 0);
   const hasUnselectedSize = allDraftItems.some((i) => (i.product.sizes ?? []).length > 0 && !i.selectedSize);
   const sizeAllGood = hasSizedProducts && sizeConfirmed && !hasUnselectedSize;
+  const effectiveMissingSize = hasSizedProducts && (hasUnselectedSize || !sizeConfirmed);
   const netRevenue = total - platformFeeAmount;
 
   // Price rounding for display
@@ -473,8 +474,6 @@ function CreateOrderForm() {
       alert("Vui lòng nhập tên khách hàng");
       return;
     }
-    const effectiveMissingSize = hasSizedProducts && (hasUnselectedSize || !sizeConfirmed);
-
     setSaving(true);
     try {
       const data = {
