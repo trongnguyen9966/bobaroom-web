@@ -398,6 +398,14 @@ export function lookupAddress(address: string): AddressLookupResult {
     const ward = matchWard(tokens, pMatch.province.w, usedIndices);
     if (ward) {
       result.ward = ward;
+    } else {
+      // Province matched but no ward in it → likely street name (e.g. "Điện Biên Phủ")
+      // Use ward-based detection to find correct province
+      const globalMatch = matchWardGlobal(tokens);
+      if (globalMatch) {
+        result.province = formatProvinceName(globalMatch.province);
+        result.ward = globalMatch.ward;
+      }
     }
   } else {
     const globalMatch = matchWardGlobal(tokens);
