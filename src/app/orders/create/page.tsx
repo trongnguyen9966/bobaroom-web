@@ -905,6 +905,11 @@ function CreateOrderForm() {
               </button>
             </div>
           )}
+          {effectiveMissingSize && (
+            <p className="text-xs text-orange-600 font-medium mt-1">
+              ⚠ Có sản phẩm chưa chọn size{hasUnselectedSize ? '' : ' (chưa xác nhận)'}
+            </p>
+          )}
         </div>
 
         {items.length === 0 ? (
