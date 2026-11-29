@@ -197,6 +197,8 @@ export default function CatalogPage() {
 
   const filtered = useMemo(() => {
     return products.filter((p) => {
+      const catLower = (p.categoryName ?? '').toLowerCase();
+      if (EXCLUDED_CATEGORIES.some((ex) => catLower.includes(ex))) return false;
       if (selectedCategory && p.categoryId !== selectedCategory) return false;
       if (selectedColor && p.color.trim() !== selectedColor) return false;
       if (search.trim()) {
@@ -442,7 +444,7 @@ export default function CatalogPage() {
             >
               Tất cả
             </button>
-            {categories.map((cat) => (
+            {categories.filter((cat) => !EXCLUDED_CATEGORIES.some((ex) => cat.name.toLowerCase().includes(ex))).map((cat) => (
               <button
                 key={cat.id}
                 onClick={() => setSelectedCategory(selectedCategory === cat.id ? null : cat.id)}
