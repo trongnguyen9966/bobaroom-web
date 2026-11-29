@@ -22,6 +22,7 @@ function getProductImages(product: Product): string[] {
 
 const PROMO_ICONS = ["🎁", "✨", "💎", "🎀", "🌸", "💖", "🎉", "🛍️"];
 const EXCLUDED_CATEGORIES = ["chặn charm", "tặng"];
+const BRACELET_CATEGORIES = ["lắc", "lac", "kiềng", "kieng"];
 const ZALO_PHONE = "0392913836";
 const FB_PAGE_URL = "https://m.me/bobaroomdiary";
 
@@ -219,13 +220,25 @@ export default function CatalogPage() {
     return [...inStock, ...outOfStock];
   }, [filtered]);
 
-  const topSellerProducts = useMemo(() => {
+  const isBraceletCategory = (name: string) =>
+    BRACELET_CATEGORIES.some((k) => name.toLowerCase().includes(k));
+
+  const topBracelets = useMemo(() => {
+    return topSellers
+      .map((t) => products.find((p) => p.id === t.productId))
+      .filter((p): p is Product => !!p && isBraceletCategory(p.categoryName ?? ""))
+      .slice(0, 5);
+  }, [topSellers, products]);
+
+  const topCharms = useMemo(() => {
     return topSellers
       .map((t) => products.find((p) => p.id === t.productId))
       .filter((p): p is Product => {
         if (!p) return false;
         const catLower = (p.categoryName ?? "").toLowerCase();
-        return !EXCLUDED_CATEGORIES.some((ex) => catLower.includes(ex));
+        if (EXCLUDED_CATEGORIES.some((ex) => catLower.includes(ex))) return false;
+        if (isBraceletCategory(catLower)) return false;
+        return true;
       })
       .slice(0, 5);
   }, [topSellers, products]);
@@ -486,9 +499,9 @@ export default function CatalogPage() {
 
       <div className="max-w-6xl mx-auto px-4 py-6 space-y-8">
         {/* Top Sellers */}
-        {topSellerProducts.length > 0 && !isFiltering && (
-          <section>
-            <div className="flex items-center justify-between mb-4">
+        {(topBracelets.length > 0 || topCharms.length > 0) && !isFiltering && (
+          <section className="space-y-6">
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-bold text-pink-700">Bán chạy nhất</h2>
                 <span className="text-xs text-pink-400 font-medium">({periodLabel})</span>
@@ -512,9 +525,22 @@ export default function CatalogPage() {
                 </button>
               </div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-              {topSellerProducts.map((product, idx) => renderProductCard(product, { topIdx: idx + 1 }))}
-            </div>
+            {topBracelets.length > 0 && (
+              <div>
+                <h3 className="text-sm font-semibold text-pink-600 mb-3">Lắc / Kiềng</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                  {topBracelets.map((product, idx) => renderProductCard(product, { topIdx: idx + 1 }))}
+                </div>
+              </div>
+            )}
+            {topCharms.length > 0 && (
+              <div>
+                <h3 className="text-sm font-semibold text-pink-600 mb-3">Charm</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
+                  {topCharms.map((product, idx) => renderProductCard(product, { topIdx: idx + 1 }))}
+                </div>
+              </div>
+            )}
           </section>
         )}
 
