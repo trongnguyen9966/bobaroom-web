@@ -102,43 +102,61 @@ function tokenize(address: string): string[] {
   return [...splitParts, ...parts];
 }
 
+function stripHouseNumber(token: string): string {
+  // Remove leading house number (e.g. "27/71/20R4 Điện Biên Phủ" → "Điện Biên Phủ")
+  return token.replace(/^[\d\/\.\-\w]*\d\s+/, '').trim();
+}
+
 function matchProvince(tokens: string[]): { province: Province; tokenIndex: number } | null {
   const pMap = getProvinceMap();
 
-  // Skip tokens that start with a house number (e.g. "192 hà giang" is a street, not a province)
-  const startsWithNumber = (s: string) => /^\d+/.test(s.trim());
+  const tryMatch = (norm: string, token: string, i: number) => {
+    if (pMap.has(norm)) return { province: pMap.get(norm)!, tokenIndex: i };
+    const noSpace = norm.replace(/\s+/g, '');
+    if (pMap.has(noSpace)) return { province: pMap.get(noSpace)!, tokenIndex: i };
+    const noDot = norm.replace(/\./g, '').replace(/\s+/g, '');
+    if (pMap.has(noDot)) return { province: pMap.get(noDot)!, tokenIndex: i };
+    const stripped = normalize(stripPrefix(token));
+    if (stripped && pMap.has(stripped)) return { province: pMap.get(stripped)!, tokenIndex: i };
+    return null;
+  };
 
   for (let i = tokens.length - 1; i >= 0; i--) {
     const token = tokens[i].trim();
-    if (startsWithNumber(token)) continue;
     const norm = normalize(token);
-
-    if (pMap.has(norm)) return { province: pMap.get(norm)!, tokenIndex: i };
-
-    const noSpace = norm.replace(/\s+/g, '');
-    if (pMap.has(noSpace)) return { province: pMap.get(noSpace)!, tokenIndex: i };
-
-    const noDot = norm.replace(/\./g, '').replace(/\s+/g, '');
-    if (pMap.has(noDot)) return { province: pMap.get(noDot)!, tokenIndex: i };
-
-    const stripped = normalize(stripPrefix(token));
-    if (stripped && pMap.has(stripped)) return { province: pMap.get(stripped)!, tokenIndex: i };
+    // Try exact match first
+    const exact = tryMatch(norm, token, i);
+    if (exact) return exact;
+    // If token starts with number, strip house number and retry
+    if (/^\d/.test(token)) {
+      const cleaned = stripHouseNumber(token);
+      if (cleaned && cleaned !== token) {
+        const retry = tryMatch(normalize(cleaned), cleaned, i);
+        if (retry) return retry;
+      }
+    }
   }
 
   for (let i = tokens.length - 1; i >= 0; i--) {
-    if (startsWithNumber(tokens[i])) continue;
-    const norm = normalize(tokens[i]);
-    for (const p of provinces) {
-      const pNorm = normalize(p.n);
-      if (pNorm.length >= 4 && wordBoundaryMatch(norm, pNorm)) {
-        return { province: p, tokenIndex: i };
-      }
+    const token = tokens[i].trim();
+    const norms = [normalize(token)];
+    if (/^\d/.test(token)) {
+      const cleaned = stripHouseNumber(token);
+      if (cleaned && cleaned !== token) norms.push(normalize(cleaned));
     }
-    // Check abbreviations (e.g. "TPHCM") embedded in longer tokens
-    for (const [abbr, ] of Object.entries(PROVINCE_ABBREVS)) {
-      if (abbr.length >= 2 && wordBoundaryMatch(norm, abbr)) {
-        const found = pMap.get(abbr);
-        if (found) return { province: found, tokenIndex: i };
+    for (const norm of norms) {
+      for (const p of provinces) {
+        const pNorm = normalize(p.n);
+        if (pNorm.length >= 4 && wordBoundaryMatch(norm, pNorm)) {
+          return { province: p, tokenIndex: i };
+        }
+      }
+      // Check abbreviations (e.g. "TPHCM") embedded in longer tokens
+      for (const [abbr, ] of Object.entries(PROVINCE_ABBREVS)) {
+        if (abbr.length >= 2 && wordBoundaryMatch(norm, abbr)) {
+          const found = pMap.get(abbr);
+          if (found) return { province: found, tokenIndex: i };
+        }
       }
     }
   }
@@ -380,13 +398,6 @@ export function lookupAddress(address: string): AddressLookupResult {
     const ward = matchWard(tokens, pMatch.province.w, usedIndices);
     if (ward) {
       result.ward = ward;
-    } else {
-      // Province matched but no ward found — fallback to ward-based province detection
-      const globalMatch = matchWardGlobal(tokens);
-      if (globalMatch) {
-        result.province = formatProvinceName(globalMatch.province);
-        result.ward = globalMatch.ward;
-      }
     }
   } else {
     const globalMatch = matchWardGlobal(tokens);
